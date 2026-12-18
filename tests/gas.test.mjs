@@ -126,6 +126,22 @@ test("Turnstile: failed check and missing secret are refused before anything is 
   assert.equal(failed.mails.length + noSecret.mails.length, 0);
 });
 
+test("Turnstile test mode: only the exact value skip skips the check; the notice says so; other limits still apply", () => {
+  const off = makeWorld({ props: { TURNSTILE_SECRET: null, TURNSTILE_MODE: "skip" } });
+  off.props.delete("TURNSTILE_SECRET");
+  assert.deepEqual(off.post(valid({ turnstileToken: "" })), { ok: true, result: "sent" });
+  assert.ok(off.mails.at(-1).body.includes("TURNSTILE_MODE=skip"));
+  assert.ok(!off.mails[0].body.includes("TURNSTILE_MODE"));
+  assert.deepEqual(off.post(valid({ email: "b@example.com", website: "x" })), { ok: true, result: "sent" }); // trap still answered as fake success
+  assert.equal(off.rows().length, 1);
+  for (const value of ["SKIP", "skip ", "true", "1", "required", ""]) {
+    const w = makeWorld({ turnstileOk: false, props: { TURNSTILE_MODE: value } });
+    assert.deepEqual(w.post(valid()), { ok: false, error: "turnstile" }, value);
+  }
+  const unset = makeWorld({ turnstileOk: false });
+  assert.deepEqual(unset.post(valid()), { ok: false, error: "turnstile" });
+});
+
 test("the same address and industry within 10 minutes: success, no new row, no mail", () => {
   const w = makeWorld();
   w.post(valid());

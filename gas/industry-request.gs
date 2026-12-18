@@ -1,6 +1,7 @@
 // Request intake web app (Google Apps Script), bound to the intake spreadsheet.
 // Public repository: this file holds NO secrets, NO personal names, NO document links and NO mail bodies.
 //   Script properties (set by hand in the editor):  TURNSTILE_SECRET, NOTIFY_TO
+//   Optional test switch: TURNSTILE_MODE = skip  (skips the Turnstile check; unset or any other value = required)
 //   Sheet tab 資料設定 (one row per industry): 業種キー | 業種名 | 資料のURL | 件名 | 本文   (本文 must contain {{資料URL}})
 // The URL of this web app is public (it is in the page), so every limit is enforced HERE, not in the browser.
 
@@ -26,6 +27,7 @@ var FIRST_LINE = "お心当たりがない場合は、このメールを破棄�
 var URL_PLACEHOLDER = "{{資料URL}}";
 var ALLOWED_URL_PREFIXES = ["https://drive.google.com/", "https://docs.google.com/"];
 var TURNSTILE_VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
+var turnstileSkipped = false; // set per request by doPost
 
 var INDUSTRY_KEY_PATTERN = /^[a-z]{1,20}$/;
 var EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -72,7 +74,8 @@ function doPost(e) {
 
   var token = typeof body.turnstileToken === "string" ? body.turnstileToken : "";
   var verified = verifyTurnstile_(token);
-  if (verified !== "ok") return reply_({ ok: false, error: verified });
+  if (verified !== "ok" && verified !== "skipped") return reply_({ ok: false, error: verified });
+  turnstileSkipped = verified === "skipped";
 
   var lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return reply_({ ok: false, error: "busy" });
@@ -83,9 +86,13 @@ function doPost(e) {
   }
 }
 
-// "ok", "turnstile" (the check failed) or "config" (our setup is incomplete).
+// "ok", "skipped" (test mode, see below), "turnstile" (the check failed) or "config" (our setup is incomplete).
+// Test mode: only the exact value "skip" in the script property TURNSTILE_MODE skips the check (default and any other value: required).
+// All other limits (trap field, fill time, duplicates, daily caps) still apply, and every staff notice says the check was skipped.
 function verifyTurnstile_(token) {
-  var secret = PropertiesService.getScriptProperties().getProperty("TURNSTILE_SECRET");
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty("TURNSTILE_MODE") === "skip") return "skipped";
+  var secret = props.getProperty("TURNSTILE_SECRET");
   if (!secret) return "config";
   if (token.length === 0 || token.length > 2048) return "turnstile";
   try {
@@ -219,6 +226,7 @@ function notifyStaff_(industryName, email, state, reason, today) {
   var lines = ["業種: " + industryName, "メールアドレス: " + email, "自動送付: " + state];
   if (reason !== "") lines.push("", reason);
   if (state === STATE_HELD) lines.push("今日の以降の請求は、通知せずシートにだけ残ります。");
+  if (turnstileSkipped) lines.push("", "※ 試験用の設定（TURNSTILE_MODE=skip）で、Turnstile の確認を飛ばして受け付けました。");
   return mailStaff_(subject, lines.join("\n"));
 }
 
