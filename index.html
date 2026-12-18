@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>往復テスト（試作）</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.7; color: #111; }
+  input[type=text] { width: 100%; padding: .6rem; font-size: 1rem; box-sizing: border-box; }
+  button { margin-top: .8rem; padding: .7rem 1.2rem; font-size: 1rem; }
+  pre { background: #f3f4f6; padding: 1rem; overflow: auto; white-space: pre-wrap; word-break: break-all; }
+</style>
+</head>
+<body>
+<h1>github.io から GAS への往復テスト</h1>
+<p>試作専用のページです。GAS のウェブアプリ URL を貼って「送る」を押すと、本物の資料請求と同じ形（<code>text/plain</code> の POST）で送り、返事を読めるかを確かめます。</p>
+<label for="gas">GAS のウェブアプリ URL（https://script.google.com/macros/s/…/exec）</label>
+<input id="gas" type="text" autocomplete="off">
+<button id="go" type="button">送る</button>
+<pre id="out">まだ送っていません</pre>
+<script>
+const out = document.getElementById("out");
+document.getElementById("go").addEventListener("click", async () => {
+  const url = document.getElementById("gas").value.trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(url)) {
+    out.textContent = "URL の形が違います（…/exec で終わる URL を貼ってください）";
+    return;
+  }
+  const started = performance.now();
+  out.textContent = "送信中…";
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ ping: "spike-" + Date.now() }),
+      redirect: "follow",
+    });
+    const text = await res.text();
+    out.textContent = "状態: " + res.status + "\n時間: " + Math.round(performance.now() - started) + " ms\n返事の本文:\n" + text;
+  } catch (err) {
+    out.textContent = "失敗: " + err.name + "（返事を読めませんでした。CORS の可能性があります）\n時間: " + Math.round(performance.now() - started) + " ms";
+  }
+});
+</script>
+</body>
+</html>
