@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,nocache">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; img-src 'self' data:; connect-src https://script.google.com https://script.googleusercontent.com; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'">
+<title>資料のご請求 | Mercury AI</title>
+<link rel="stylesheet" href="assets/lp.css">
+
+<!--
+  ALL WORDING AND SETTINGS ARE HERE, IN ONE PLACE.
+  - consent.label: when you change it, RAISE consent.version in the same change (form: v<number>-<date>, e.g. v2-2027-01-20).
+    tests/lp.test.mjs pins the wording to the version and fails if only the wording changed. Then add the new row to the table in that test.
+  - industries: add one entry here AND one row in the sheet tab 資料設定 (see README). The key is lowercase letters only.
+  - gasUrl and turnstileSiteKey are public values by design (they are visible to every visitor). Real secrets never go in this repo.
+-->
+<script type="application/json" id="config">
+{
+  "gasUrl": "",
+  "turnstileSiteKey": "",
+  "privacyUrl": "https://demo-portal.mercury-ai.jp/privacy",
+  "consent": {
+    "version": "v1-2026-12-18",
+    "label": "資料の送付と、関連するご案内のためにメールアドレスを利用することに同意します"
+  },
+  "texts": {
+    "emailLabel": "メールアドレス",
+    "privacyLinkLabel": "プライバシーポリシー",
+    "submit": "資料を請求する",
+    "sending": "送信中…",
+    "successTitle": "受け付けました",
+    "successText": "ご入力いただいたメールアドレスに、まもなく資料が届きます",
+    "heldTitle": "受け付けました",
+    "heldText": "担当より改めてご連絡します",
+    "emailError": "メールアドレスの形式をご確認ください",
+    "sendError": "送信できませんでした。時間をおいて、もう一度お試しください",
+    "verifyWait": "確認が終わるまで、少しお待ちください",
+    "notFoundTitle": "ページが見つかりません",
+    "noScript": "このページの利用には JavaScript が必要です"
+  },
+  "industries": {
+    "auto": {
+      "title": "自動車販売会社さま向け AI活用事例集",
+      "lead": [
+        "乗り換え時期のお客さまへのご案内や、商談後の追客を",
+        "AIで仕組みにした事例をまとめています。"
+      ]
+    }
+  }
+}
+</script>
+</head>
+<body>
+<header class="lp-brand"><img src="assets/lockup-white.png" alt="Mercury AI"></header>
+<main class="lp-wrap"><div class="lp-card" id="root"><noscript>このページの利用には JavaScript が必要です</noscript></div></main>
+<script type="module" src="assets/app.js"></script>
+</body>
+</html>

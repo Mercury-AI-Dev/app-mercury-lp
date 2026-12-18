@@ -1,0 +1,157 @@
+// DOM wiring of the request page. The rules themselves are in lp.js (tested in Node).
+import { buildRequest, getIndustry, interpretResponse, isValidEmail, looksAutomated, parseIndustryKey } from "./lp.js";
+
+const config = JSON.parse(document.getElementById("config").textContent);
+const t = config.texts;
+const root = document.getElementById("root");
+const openedAt = Date.now();
+const SEND_TIMEOUT_MS = 15000;
+
+function el(tag, attrs = {}, children = []) {
+  const node = document.createElement(tag);
+  for (const [name, value] of Object.entries(attrs)) {
+    if (name === "text") node.textContent = value;
+    else node.setAttribute(name, value);
+  }
+  for (const child of children) node.append(child);
+  return node;
+}
+
+function renderNotFound() {
+  document.title = t.notFoundTitle + " | Mercury AI";
+  root.replaceChildren(el("h1", { class: "lp-title", text: t.notFoundTitle }));
+}
+
+function renderDone(title, text) {
+  const heading = el("h2", { class: "lp-done-title", tabindex: "-1", text: title });
+  root.querySelector(".lp-form")?.remove();
+  root.append(el("div", { class: "lp-done" }, [heading, el("p", { class: "lp-done-text", text })]));
+  heading.focus();
+}
+
+function loadTurnstile(container, onToken) {
+  if (config.turnstileSiteKey === "") return;
+  const script = el("script", { src: "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit", async: "", defer: "" });
+  script.addEventListener("load", () => {
+    window.turnstile.render(container, {
+      sitekey: config.turnstileSiteKey,
+      callback: onToken,
+      "expired-callback": () => onToken(""),
+      "error-callback": () => onToken(""),
+    });
+  });
+  document.head.append(script);
+}
+
+async function postToGas(body) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), SEND_TIMEOUT_MS);
+  try {
+    // text/plain keeps this a "simple" request: no CORS preflight, and the web app's JSON answer is readable.
+    const response = await fetch(config.gasUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(body),
+      redirect: "follow",
+      signal: controller.signal,
+    });
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function renderForm(industryKey, industry) {
+  document.title = industry.title + " | Mercury AI";
+  let token = "";
+  let sending = false;
+
+  const emailInput = el("input", { id: "lp-email", name: "email", type: "email", autocomplete: "email", inputmode: "email", required: "" });
+  const fieldError = el("p", { id: "lp-email-error", class: "lp-field-error", role: "alert" });
+  const trap = el("input", { name: "website", tabindex: "-1", autocomplete: "off" });
+  const consentBox = el("input", { type: "checkbox", id: "lp-consent" });
+  const privacyLink = el("a", { href: config.privacyUrl, target: "_blank", rel: "noopener noreferrer", "aria-label": t.privacyLinkLabel + "（新しいタブで開きます）", text: t.privacyLinkLabel });
+  const sendError = el("p", { class: "lp-error", role: "alert" });
+  const submit = el("button", { type: "submit", class: "lp-submit", disabled: "", text: t.submit });
+  const turnstileBox = el("div");
+
+  const form = el("form", { class: "lp-form", novalidate: "" }, [
+    el("div", { class: "lp-field" }, [el("label", { for: "lp-email", text: t.emailLabel }), emailInput, fieldError]),
+    el("div", { class: "lp-hp", "aria-hidden": "true" }, [el("label", {}, ["website", trap])]),
+    el("div", { class: "lp-consent" }, [
+      el("label", {}, [consentBox, el("span", { text: config.consent.label })]),
+      el("p", { class: "lp-note" }, [privacyLink]),
+    ]),
+    turnstileBox,
+    sendError,
+    submit,
+  ]);
+
+  root.replaceChildren(
+    el("h1", { class: "lp-title", text: industry.title }),
+    el("p", { class: "lp-lead" }, industry.lead.map((line) => el("span", { class: "lp-lead-line", text: line }))),
+    form,
+  );
+
+  loadTurnstile(turnstileBox, (value) => {
+    token = value;
+  });
+
+  const setSending = (value) => {
+    sending = value;
+    submit.textContent = value ? t.sending : t.submit;
+    submit.disabled = value || !consentBox.checked;
+  };
+  consentBox.addEventListener("change", () => {
+    submit.disabled = sending || !consentBox.checked;
+  });
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (sending || !consentBox.checked) return;
+    sendError.textContent = "";
+    if (!isValidEmail(emailInput.value)) {
+      fieldError.textContent = t.emailError;
+      emailInput.setAttribute("aria-invalid", "true");
+      emailInput.setAttribute("aria-describedby", "lp-email-error");
+      return;
+    }
+    fieldError.textContent = "";
+    emailInput.removeAttribute("aria-invalid");
+    emailInput.removeAttribute("aria-describedby");
+
+    if (looksAutomated({ website: trap.value, openedAt, now: Date.now() })) {
+      renderDone(t.successTitle, t.successText); // fake success: nothing is sent
+      return;
+    }
+    if (config.turnstileSiteKey !== "" && token === "") {
+      sendError.textContent = t.verifyWait;
+      return;
+    }
+    setSending(true);
+    try {
+      const body = buildRequest({
+        industry: industryKey,
+        email: emailInput.value,
+        consentVersion: config.consent.version,
+        turnstileToken: token,
+        website: trap.value,
+        openedAt,
+      });
+      const outcome = interpretResponse(await postToGas(body));
+      if (outcome === "success") renderDone(t.successTitle, t.successText);
+      else if (outcome === "held") renderDone(t.heldTitle, t.heldText);
+      else throw new Error("rejected");
+    } catch {
+      sendError.textContent = t.sendError;
+      setSending(false);
+      if (window.turnstile) window.turnstile.reset();
+      token = "";
+    }
+  });
+}
+
+const key = parseIndustryKey(location.search);
+const industry = getIndustry(config, key);
+if (industry === null) renderNotFound();
+else renderForm(key, industry);
