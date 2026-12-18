@@ -21,7 +21,7 @@ var MAX_ROWS_PER_DAY = 50;
 var MAX_AUTO_MAILS_PER_DAY = 30;
 var MIN_MAIL_QUOTA = 10;
 var DISPLAY_NAME = "マーキュリーインテリジェンス株式会社";
-var SIGNATURE = "マーキュリーインテリジェンス株式会社 ソリューション部";
+// The signature is part of the body in the sheet tab 資料設定 (not fixed here). Only this first line is fixed.
 var FIRST_LINE = "お心当たりがない場合は、このメールを破棄してください";
 var URL_PLACEHOLDER = "{{資料URL}}";
 var ALLOWED_URL_PREFIXES = ["https://drive.google.com/", "https://docs.google.com/"];
@@ -200,7 +200,7 @@ function sendMaterial_(setting, email) {
   if (!allowed) return { ok: false, why: "資料のURLが未設定、または許可されていない形です" };
   if (setting.body.indexOf(URL_PLACEHOLDER) < 0) return { ok: false, why: "本文に " + URL_PLACEHOLDER + " がありません" };
   if (setting.subject.trim() === "") return { ok: false, why: "件名が空です" };
-  var text = FIRST_LINE + "\n\n" + setting.body.split(URL_PLACEHOLDER).join(setting.url) + "\n\n--\n" + SIGNATURE + "\n";
+  var text = FIRST_LINE + "\n\n" + setting.body.split(URL_PLACEHOLDER).join(setting.url);
   try {
     MailApp.sendEmail({ to: email, subject: setting.subject.replace(/[\r\n]+/g, " "), body: text, name: DISPLAY_NAME });
     return { ok: true, why: "" };

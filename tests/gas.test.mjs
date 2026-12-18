@@ -82,7 +82,9 @@ test("happy path: mail sent with the fixed first line, signature and display nam
   assert.ok(toRequester.body.startsWith("お心当たりがない場合は、このメールを破棄してください\n"));
   assert.ok(toRequester.body.includes("https://drive.google.com/file/d/TESTONLY/view"));
   assert.ok(!toRequester.body.includes("{{資料URL}}"));
-  assert.ok(toRequester.body.trimEnd().endsWith("マーキュリーインテリジェンス株式会社 ソリューション部"));
+  // The script adds nothing after the sheet's body: the signature is written in the sheet.
+  assert.ok(toRequester.body.endsWith("https://drive.google.com/file/d/TESTONLY/view"));
+  assert.ok(!toRequester.body.includes("ソリューション部"));
   assert.equal(toStaff.to, "staff@example.test");
   assert.equal(toStaff.subject, "【資料請求】自動車販売会社");
   const [row] = w.rows();

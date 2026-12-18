@@ -1,4 +1,5 @@
-/* Request page. Colours are Mercury's shared tokens; the two without a shared token are named once here. */
+/* Request page. The colour values are copied by hand (2026-12-18) from the demo portal's shared tokens (globals.css there), which stay the
+   source: when they change, change them here. The two without a shared token (--lp-error, --lp-muted) are named once here. */
 @font-face {
   font-family: "Noto Sans JP";
   font-style: normal;
@@ -64,13 +65,10 @@ body {
 }
 /* Japanese text: break at phrase borders where the browser can, and even out the lines. */
 .lp-title,
-.lp-lead-line,
+.lp-lead,
 .lp-done-text {
   text-wrap: balance;
   word-break: auto-phrase;
-}
-.lp-lead-line {
-  display: block;
 }
 .lp-lead {
   margin: 0 0 28px;
@@ -118,8 +116,9 @@ body {
   line-height: 1.6;
   color: var(--lp-error);
 }
+/* Live regions stay in the layout (display:none would stop a screen reader announcing the first message); an empty one takes no room. */
 .lp-field-error:empty {
-  display: none;
+  margin-top: -6px;
 }
 .lp-consent {
   display: flex;
@@ -130,9 +129,13 @@ body {
   flex-direction: row;
   align-items: flex-start;
   gap: 10px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 400;
   cursor: pointer;
+}
+.lp-consent label span {
+  text-wrap: balance;
+  word-break: auto-phrase;
 }
 .lp-consent input[type="checkbox"] {
   flex: none;
@@ -165,7 +168,7 @@ body {
   color: var(--lp-error);
 }
 .lp-error:empty {
-  display: none;
+  margin-block: -9px; /* cancels the two flex gaps around an empty live region */
 }
 .lp-submit {
   min-height: 48px;
@@ -179,19 +182,24 @@ body {
   border-radius: 4px;
   cursor: pointer;
 }
-.lp-submit:hover:not(:disabled) {
+.lp-submit:hover:not([aria-disabled="true"]) {
   background: var(--primary-700);
 }
-.lp-submit:disabled {
-  opacity: 0.5;
+/* "Not yet": readable colours (not a faded button) and a hint above it says why. The button stays focusable. */
+.lp-submit[aria-disabled="true"] {
+  color: var(--lp-muted);
+  background: #c5cad6;
+  border-color: #c5cad6;
   cursor: not-allowed;
 }
 .lp-note {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--lp-muted);
 }
 .lp-note a {
+  display: inline-block;
+  padding-block: 10px; /* a tap area near 44px */
   color: var(--navy);
   text-decoration: underline;
 }
