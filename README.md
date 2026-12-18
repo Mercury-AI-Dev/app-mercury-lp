@@ -40,10 +40,20 @@ spike/                   the round-trip test, kept for reference
 
 ## Add an industry
 
-1. `site/index.html`: add an entry under `industries` (key = lowercase letters only; `title`; `lead` = exactly two lines).
-2. Re-run `python -I scripts/subset-font.py <NotoSansJP[wght].ttf>` if the new wording uses characters not yet in `site/assets/fonts/charset.txt` (a test tells you).
+1. `site/index.html`: add an entry under `industries` (key = lowercase letters only; `title` = exactly two lines; `lead` = exactly two lines; `cover` = `{ "image": "", "alt": "…" }`, where `image` is a path under `site/` such as `assets/cover-auto.png`, empty = only the frame is drawn).
+2. If the wording uses characters not yet in the font, rebuild the font (next section).
 3. Sheet tab `資料設定`: add one row for the key.
 4. Page address: `…/<secret>/?i=<key>`.
+
+## Rebuild the font after changing wording
+
+The page loads a subset of Noto Sans JP (only the characters used), so a new character that is not in the subset is drawn in a fallback font.
+
+1. **Notice a missing character.** `npm test` fails the test "every character of the page is inside the font subset"; the failure lists the missing characters. It reads `site/index.html`, `site/assets/app.js` and `site/assets/lp.js` and compares them with `site/assets/fonts/charset.txt`.
+2. **Get the source font** (not stored in this repo; Noto Sans JP is under the SIL Open Font License). It must be the variable font `NotoSansJP[wght].ttf` (about 9.6 MB), published in the Google Fonts repository: `https://github.com/google/fonts/raw/main/ofl/notosansjp/NotoSansJP%5Bwght%5D.ttf`. Save it outside the repo.
+3. **Install the tools** in a throwaway virtual environment (outside the repo): `python -m venv <dir>` then `<dir>/bin/python -m pip install fonttools brotli` (on Windows `<dir>\Scripts\python.exe`).
+4. **Rebuild** from the repo root: `<dir>/bin/python -I scripts/subset-font.py <path to NotoSansJP[wght].ttf>`. It rewrites `site/assets/fonts/charset.txt` and `site/assets/fonts/NotoSansJP-subset.woff2` (about 100 KB).
+5. **Check**: `npm test` passes, then commit the two rewritten files together with the wording change.
 
 ## Rules to carry over if this moves to LP Loop
 

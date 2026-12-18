@@ -85,6 +85,41 @@ body {
   height: 100%;
   object-fit: cover;
 }
+/* Phone width: a small cover beside the heading, so the email field and the button fit on the first screen. */
+@media (max-width: 879px) {
+  .lp-card {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 16px;
+    row-gap: 0;
+  }
+  .lp-main {
+    display: contents;
+  }
+  .lp-cover {
+    grid-row: 1;
+    grid-column: 1;
+    height: 100px;
+    aspect-ratio: 4 / 3;
+  }
+  .lp-card .lp-title {
+    grid-row: 1;
+    grid-column: 2;
+    margin: 0;
+    font-size: 20px;
+  }
+  .lp-lead,
+  .lp-form,
+  .lp-done {
+    grid-column: 1 / -1;
+  }
+  .lp-card .lp-lead {
+    margin: 16px 0 20px;
+    font-size: 14px;
+  }
+  .lp-form {
+    gap: 14px;
+  }
+}
 @media (min-width: 880px) {
   .lp-wrap {
     max-width: 1040px;
