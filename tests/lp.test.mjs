@@ -34,11 +34,17 @@ test("industry lookup ignores inherited keys", () => {
   assert.equal(getIndustry(config, null), null);
 });
 
-test("every industry has a title and a two-line lead", () => {
+test("every industry has a two-line title and a two-line lead", () => {
   for (const industry of Object.values(config.industries)) {
-    assert.ok(industry.title.length > 0);
+    assert.equal(industry.title.length, 2);
     assert.equal(industry.lead.length, 2);
   }
+});
+
+test("auto wording", () => {
+  const auto = getIndustry(config, "auto");
+  assert.deepEqual(auto.title, ["自動車業界向け", "AI活用事例集"]);
+  assert.deepEqual(auto.lead, ["販売・整備の現場で、AIを使って手間を減らす事例を", "まとめています。"]);
 });
 
 test("email check", () => {

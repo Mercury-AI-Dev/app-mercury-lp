@@ -52,7 +52,7 @@ spike/                   the round-trip test, kept for reference
 - Version sent with every request: `v1-2026-12-18`. Change the wording => raise the version in the same change and add a row to `CONSENT_TABLE` in `tests/lp.test.mjs` (the test fails if only the wording changed). Form of a version: `v<number>-<date>`.
 - The version is stored in the sheet column 「同意の文言の版」; the 受付日時 doubles as the time of consent.
 - The version and the "consent: true" flag are asserted by the browser (the web app URL is public); the web app only checks their form. Treat the consent record as client-asserted.
-- Privacy policy link: `https://demo-portal.mercury-ai.jp/privacy` (opens in a new tab; the policy is still a template).
+- Privacy policy link: `https://mcfg.co.jp/privacy-policy` (opens in a new tab).
 
 ### Form
 - Email address only, plus the consent checkbox (button disabled until ticked), a trap field, and a Turnstile token.

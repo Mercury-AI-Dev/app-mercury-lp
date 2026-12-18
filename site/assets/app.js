@@ -27,7 +27,7 @@ function renderDone(title, text, note) {
   const parts = [heading, el("p", { class: "lp-done-text", text })];
   if (note) parts.push(el("p", { class: "lp-note lp-done-note", text: note }));
   root.querySelector(".lp-form")?.remove();
-  root.append(el("div", { class: "lp-done" }, parts));
+  (root.querySelector(".lp-main") ?? root).append(el("div", { class: "lp-done" }, parts));
   heading.focus();
 }
 
@@ -65,7 +65,7 @@ async function postToGas(body) {
 }
 
 function renderForm(industryKey, industry) {
-  document.title = industry.title + " | Mercury AI";
+  document.title = industry.title.join(" ") + " | Mercury AI";
   let token = "";
   let sending = false;
 
@@ -93,10 +93,17 @@ function renderForm(industryKey, industry) {
     submit,
   ]);
 
+  // The cover is set per industry (industry.cover.image). While it is empty, only the frame is drawn.
+  const cover = el("div", { class: "lp-cover", role: "img", "aria-label": industry.cover.alt });
+  if (industry.cover.image !== "") cover.append(el("img", { src: industry.cover.image, alt: "" }));
+
   root.replaceChildren(
-    el("h1", { class: "lp-title", text: industry.title }),
-    el("p", { class: "lp-lead", text: industry.lead.join("") }),
-    form,
+    cover,
+    el("div", { class: "lp-main" }, [
+      el("h1", { class: "lp-title" }, industry.title.map((line) => el("span", { class: "lp-line", text: line }))),
+      el("p", { class: "lp-lead" }, industry.lead.map((line) => el("span", { class: "lp-line", text: line }))),
+      form,
+    ]),
   );
 
   loadTurnstile(turnstileBox, (value) => {
