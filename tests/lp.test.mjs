@@ -76,6 +76,11 @@ test("response interpretation", () => {
 test("wording of the screens matches the agreed text", () => {
   assert.equal(config.texts.successText, "ご入力いただいたメールアドレスに、まもなく資料が届きます");
   assert.equal(config.texts.heldText, "担当より改めてご連絡します");
+  assert.equal(config.texts.spamNote, "届かない場合は、迷惑メールフォルダもご確認ください");
+  // The spam-folder line belongs to the normal done screen only (not to the held one).
+  const app = readFileSync(new URL("../site/assets/app.js", import.meta.url), "utf8");
+  assert.equal(app.match(/renderDone\(t\.heldTitle[^)]*\)/)[0].includes("spamNote"), false);
+  assert.equal((app.match(/t\.spamNote/g) ?? []).length, 2);
   assert.ok(!JSON.stringify(config.texts).includes("翌営業日"));
   assert.ok(!JSON.stringify(config).includes("芹澤"));
 });

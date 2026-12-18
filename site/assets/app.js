@@ -22,10 +22,12 @@ function renderNotFound() {
   root.replaceChildren(el("h1", { class: "lp-title", text: t.notFoundTitle }));
 }
 
-function renderDone(title, text) {
+function renderDone(title, text, note) {
   const heading = el("h2", { class: "lp-done-title", tabindex: "-1", text: title });
+  const parts = [heading, el("p", { class: "lp-done-text", text })];
+  if (note) parts.push(el("p", { class: "lp-note lp-done-note", text: note }));
   root.querySelector(".lp-form")?.remove();
-  root.append(el("div", { class: "lp-done" }, [heading, el("p", { class: "lp-done-text", text })]));
+  root.append(el("div", { class: "lp-done" }, parts));
   heading.focus();
 }
 
@@ -131,7 +133,7 @@ function renderForm(industryKey, industry) {
     emailInput.removeAttribute("aria-describedby");
 
     if (looksAutomated({ website: trap.value, openedAt, now: Date.now() })) {
-      renderDone(t.successTitle, t.successText); // fake success: nothing is sent
+      renderDone(t.successTitle, t.successText, t.spamNote); // fake success: nothing is sent
       return;
     }
     if (config.turnstileSiteKey !== "" && token === "") {
@@ -149,7 +151,7 @@ function renderForm(industryKey, industry) {
         openedAt,
       });
       const outcome = interpretResponse(await postToGas(body));
-      if (outcome === "success") renderDone(t.successTitle, t.successText);
+      if (outcome === "success") renderDone(t.successTitle, t.successText, t.spamNote);
       else if (outcome === "held") renderDone(t.heldTitle, t.heldText);
       else throw new Error("rejected");
     } catch {

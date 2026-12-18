@@ -219,6 +219,9 @@ body {
   line-height: 1.8;
   color: var(--detail-body);
 }
+.lp-done-note {
+  margin-top: 8px;
+}
 @media (max-width: 560px) {
   .lp-card {
     padding: 28px 20px 24px;
