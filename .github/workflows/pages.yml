@@ -1,0 +1,54 @@
+name: Deploy pages
+
+# The site is published under a secret folder name that lives only in the Actions secret PAGES_SECRET_PATH.
+# The name is never written to the repository. If the secret is missing or weak, the build stops.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Tests
+        run: npm test
+      - name: Assemble the site under the secret path
+        env:
+          SECRET_PATH: ${{ secrets.PAGES_SECRET_PATH }}
+        run: |
+          if ! printf '%s' "$SECRET_PATH" | grep -Eq '^[A-Za-z0-9]{16,64}$'; then
+            echo "PAGES_SECRET_PATH is missing or not 16-64 letters and digits" >&2
+            exit 1
+          fi
+          mkdir -p "_site/$SECRET_PATH"
+          cp -R site/. "_site/$SECRET_PATH/"
+          cp site/404.html _site/404.html
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
